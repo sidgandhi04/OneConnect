@@ -4,29 +4,17 @@
 
 **Per-project, agent-scoped task memory and instant handoff when an AI coding agent hits its usage limit.**
 
-<!-- PLACEHOLDER: Record docs/demo.gif using `vhs docs/demo.tape` and replace this line with: ![OneConnect demo](docs/demo.gif) -->
-*Demo GIF placeholder (`docs/demo.gif` — generate with `vhs docs/demo.tape`):*
-
-```text
-$ oneconnect resume --list --agent opencode
-Agents with memory in this project:
-  1. antigravity            last active 12 min ago   "Refactoring auth middleware"   ! interrupted work
-  2. claude-code            last active 2 h ago      "Writing payment webhook tests"
-  3. codex                  last active 2 h ago      "Adding retry logic to webhooks"
-  4. opencode (this agent)  last active 3 days ago
-Groups: team-a = antigravity, opencode
-Options: choose numbers, agent names, a group name, "all", or "none".
-```
+![OneConnect demo](docs/demo.gif)
 
 ## Quickstart
-
-> **Note:** `npx oneconnect` requires `oneconnect@0.1.0` to be published to npm first. Before the first npm publish (or when testing from source), run `npm install && npm run build && npm link` in this repo so `oneconnect` is available locally on your `PATH`.
 
 ```bash
 cd my-project
 npx oneconnect init
 # In any agent, type: resume handoff
 ```
+
+*(Tip: Install globally with `npm i -g oneconnect` or locally with `npm i -D oneconnect` so frequent `checkpoint` and `hook` calls run instantly without `npx` overhead.)*
 
 Prefer letting an agent set it up for you? Paste this into any coding agent:
 
