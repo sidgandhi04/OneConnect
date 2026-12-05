@@ -1,0 +1,57 @@
+{
+  "name": "oneconnect",
+  "version": "0.1.0",
+  "description": "Per-project, agent-scoped task memory and handoff CLI for AI coding agents",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sidgandhi04/OneConnect.git"
+  },
+  "homepage": "https://github.com/sidgandhi04/OneConnect#readme",
+  "bugs": {
+    "url": "https://github.com/sidgandhi04/OneConnect/issues"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "oneconnect": "./dist/cli/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test",
+    "oneconnect": "node dist/cli/index.js"
+  },
+  "keywords": [
+    "ai-coding",
+    "agents-md",
+    "handoff",
+    "claude-code",
+    "codex",
+    "cursor",
+    "opencode",
+    "kilo-code",
+    "antigravity",
+    "mcp"
+  ],
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

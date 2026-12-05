@@ -1,0 +1,37 @@
+name: Tool config changed
+description: Report when a coding agent (Claude Code, Codex, OpenCode, Kilo Code, Cursor, Antigravity, Freebuff) changed its rule, command, hook, or MCP config format.
+title: "[tool-config]: "
+labels: ["adapter", "tool-config-changed"]
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool changed?
+      options:
+        - Claude Code
+        - OpenAI Codex CLI
+        - OpenCode
+        - Kilo Code
+        - Cursor
+        - Antigravity
+        - Freebuff
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tool version & OS
+      placeholder: e.g. Claude Code v2.1.300 on macOS
+  - type: textarea
+    id: what-changed
+    attributes:
+      label: What changed?
+      description: Share the new file path, config format, hook payload, or link to the updated official docs.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor-output
+    attributes:
+      label: Output of `oneconnect doctor` (optional)
+      render: shell

@@ -1,0 +1,16 @@
+name: New tool adapter request
+description: Request first-class support for another AI coding agent.
+title: "[adapter]: "
+labels: ["adapter", "enhancement"]
+body:
+  - type: input
+    id: tool-name
+    attributes:
+      label: Tool name & homepage/docs URL
+    validations:
+      required: true
+  - type: textarea
+    id: capabilities
+    attributes:
+      label: Config locations (if known)
+      description: Instruction file, slash commands/skills path, hooks config, MCP config path.
