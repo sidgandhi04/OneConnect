@@ -5,4 +5,4 @@
  */
 export const PACKAGE_NAME = "oneconnect";
 export const CLI_BIN = "oneconnect";
-export const PACKAGE_VERSION = "0.1.0";
+export const PACKAGE_VERSION = "0.1.1";

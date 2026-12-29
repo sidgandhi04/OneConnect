@@ -6,6 +6,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { runDoctor, runInit, runUninstall } from "../src/cli/commands.js";
+import { PACKAGE_NAME, PACKAGE_VERSION } from "../src/meta.js";
 
 const CLI_ENTRY = path.resolve(process.cwd(), "dist", "cli", "index.js");
 const tempDirs: string[] = [];
@@ -172,7 +173,7 @@ describe("Spaces in paths, Windows CRLF restoration, and doctor --report", () =>
     expect(runDoctor({ project: dir, report: true }, docReport.io)).toBe(0);
     const reportText = docReport.out.join("\n");
     expect(reportText).toContain("=== OneConnect Doctor Report ===");
-    expect(reportText).toContain("package: oneconnect@0.1.0");
+    expect(reportText).toContain(`package: ${PACKAGE_NAME}@${PACKAGE_VERSION}`);
     expect(reportText).toContain("mcpEnabled: true");
     expect(reportText).toContain("[PASS] storage");
 

@@ -1,6 +1,6 @@
 # OneConnect
 
-> **Early Release (`v0.1.0`):** Core CLI, scoping, git salvage, hooks, and MCP stdio server are implemented and tested; live host-tool smoke testing is in progress (see [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md)).
+> **Early Release (`v0.1.1`):** Core CLI, scoping, git salvage, hooks/plugins, and MCP stdio server are implemented and tested; live host-tool smoke testing is in progress (see [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md)).
 
 **Per-project, agent-scoped task memory and instant handoff when an AI coding agent hits its usage limit.**
 
@@ -115,7 +115,7 @@ All commands support `--json` and `--project <path>`.
 
 ## Limits & Honesty
 
-- **Early release (`v0.1.0`):** All 7 tool adapters are verified against automated fixture, idempotency, byte-exact uninstall, hook, and MCP tests; live host-tool behavior can still drift across tool releases. Run [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md) and `oneconnect doctor --report` if anything misbehaves.
+- **Early release (`v0.1.1`):** All 7 tool adapters are verified against automated fixture, idempotency, byte-exact uninstall, hook/plugin, and MCP tests; live host-tool behavior can still drift across tool releases. Run [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md) and `oneconnect doctor --report` if anything misbehaves.
 - **Cannot prevent half-edited files:** If an agent hits a usage limit mid-edit, OneConnect cannot stop it from leaving partial changes on disk. Instead, unmatched `intent` checkpoints + declared-file git diffs surface the exact interrupted files immediately.
 - **Cannot see limits coming:** No major coding agent warns the model inside its prompt before a usage cap hits. Frequent small checkpoints plus lifecycle hooks (for Claude Code, Codex, Cursor, and Antigravity) keep loss minimal.
 - **Rule-following is voluntary:** Agents can skip `AGENTS.md` instructions. Where supported, hooks record `PostToolUse` / `afterFileEdit` and `Stop` checkpoints automatically.
