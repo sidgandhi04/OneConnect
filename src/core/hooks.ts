@@ -269,6 +269,36 @@ export function handleHookEvent(input: HandleHookInput): HandleHookResult {
     }
   }
 
+  if (input.tool === "opencode") {
+    if (event === "PostToolUse" || event === "tool.execute.after") {
+      const toolLabel = payload.tool_name ? ` (${payload.tool_name})` : "";
+      return recordEditHook(
+        projectDir,
+        "opencode",
+        extractFilePath(payload, env),
+        toolLabel,
+      );
+    }
+    if (event === "Stop" || event === "session.idle") {
+      return recordStopHook(projectDir, "opencode", "OpenCode");
+    }
+  }
+
+  if (input.tool === "kilo") {
+    if (event === "PostToolUse" || event === "tool.execute.after") {
+      const toolLabel = payload.tool_name ? ` (${payload.tool_name})` : "";
+      return recordEditHook(
+        projectDir,
+        "kilo",
+        extractFilePath(payload, env),
+        toolLabel,
+      );
+    }
+    if (event === "Stop" || event === "session.idle") {
+      return recordStopHook(projectDir, "kilo", "Kilo Code");
+    }
+  }
+
   return {
     recorded: false,
     reason: `Unsupported hook tool/event: ${input.tool}/${event}`,

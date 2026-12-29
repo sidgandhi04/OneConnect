@@ -29,6 +29,11 @@ export interface DoctorCheck {
   fix?: string;
 }
 
+export interface SetupNotice {
+  status: "ready" | "action_required";
+  message: string;
+}
+
 export interface Adapter {
   id: string;
   displayName: string;
@@ -36,6 +41,7 @@ export interface Adapter {
   files(ctx: AdapterContext): FileWrite[];
   mcp?(ctx: AdapterContext): FileWrite[];
   doctor?(projectDir: string): DoctorCheck[];
+  setupNotice?(ctx: AdapterContext, options: { mcp: boolean }): SetupNotice;
   status: "full" | "partial" | "manual";
   notes?: string;
 }

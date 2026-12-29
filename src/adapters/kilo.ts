@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { makeMcpLocalKeyFileWrite } from "./mcp-helpers.js";
+import { buildToolPlugin } from "./templates/js-plugin.js";
 import {
   KILO_COMMAND_RESUME_HANDOFF,
   KILO_RULE_ONECONNECT,
@@ -11,7 +12,52 @@ import type {
   AdapterContext,
   DoctorCheck,
   FileWrite,
+  SetupNotice,
 } from "./types.js";
+
+const KILO_RULE_PATH = ".kilo/rules/oneconnect.md";
+const KILO_PLUGIN_PATH = ".kilo/plugins/oneconnect.js";
+
+function resolveKiloConfigPath(projectDir: string): string {
+  const dotKilo = path.join(projectDir, ".kilo", "kilo.jsonc");
+  const rootKilo = path.join(projectDir, "kilo.jsonc");
+  return fs.existsSync(dotKilo)
+    ? ".kilo/kilo.jsonc"
+    : fs.existsSync(rootKilo)
+      ? "kilo.jsonc"
+      : ".kilo/kilo.jsonc";
+}
+
+export function mergeKiloInstructions(
+  existing: Record<string, unknown>,
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...existing };
+  const instructions = Array.isArray(existing.instructions)
+    ? [...(existing.instructions as unknown[])]
+    : [];
+  if (!instructions.includes(KILO_RULE_PATH)) {
+    instructions.push(KILO_RULE_PATH);
+  }
+  next.instructions = instructions;
+  return next;
+}
+
+export function unmergeKiloInstructions(
+  existing: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const next: Record<string, unknown> = { ...existing };
+  if (Array.isArray(next.instructions)) {
+    const remaining = (next.instructions as unknown[]).filter(
+      (entry) => entry !== KILO_RULE_PATH,
+    );
+    if (remaining.length === 0) {
+      delete next.instructions;
+    } else {
+      next.instructions = remaining;
+    }
+  }
+  return Object.keys(next).length === 0 ? null : next;
+}
 
 function hasLegacyKilocode(projectDir: string): boolean {
   return (
@@ -33,9 +79,10 @@ export const kiloAdapter: Adapter = {
     );
   },
   files(ctx: AdapterContext): FileWrite[] {
+    const configTarget = resolveKiloConfigPath(ctx.projectDir);
     const writes: FileWrite[] = [
       {
-        path: ".kilo/rules/oneconnect.md",
+        path: KILO_RULE_PATH,
         content: KILO_RULE_ONECONNECT,
         mode: "replace",
       },
@@ -48,6 +95,18 @@ export const kiloAdapter: Adapter = {
         path: ".kilo/skills/resume-handoff/SKILL.md",
         content: KILO_SKILL_RESUME_HANDOFF,
         mode: "replace",
+      },
+      {
+        path: KILO_PLUGIN_PATH,
+        content: buildToolPlugin("kilo"),
+        mode: "replace",
+      },
+      {
+        path: configTarget,
+        content: JSON.stringify(mergeKiloInstructions({}), null, 2) + "\n",
+        mode: "json-merge",
+        mergeJson: mergeKiloInstructions,
+        unmergeJson: unmergeKiloInstructions,
       },
     ];
 
@@ -69,14 +128,7 @@ export const kiloAdapter: Adapter = {
     return writes;
   },
   mcp(ctx: AdapterContext): FileWrite[] {
-    const dotKilo = path.join(ctx.projectDir, ".kilo", "kilo.jsonc");
-    const rootKilo = path.join(ctx.projectDir, "kilo.jsonc");
-    const target = fs.existsSync(dotKilo)
-      ? ".kilo/kilo.jsonc"
-      : fs.existsSync(rootKilo)
-        ? "kilo.jsonc"
-        : ".kilo/kilo.jsonc";
-    return [makeMcpLocalKeyFileWrite(target, "kilo")];
+    return [makeMcpLocalKeyFileWrite(resolveKiloConfigPath(ctx.projectDir), "kilo")];
   },
   doctor(projectDir: string): DoctorCheck[] {
     const checks: DoctorCheck[] = [];
@@ -131,6 +183,47 @@ export const kiloAdapter: Adapter = {
       ...(skillOk ? {} : { fix: 'Run "oneconnect init --tools kilo".' }),
     });
 
+    const pluginPath = path.join(projectDir, KILO_PLUGIN_PATH);
+    const pluginOk =
+      fs.existsSync(pluginPath) &&
+      fs.readFileSync(pluginPath, "utf8").includes('"kilo"');
+    checks.push({
+      name: "kilo:plugin",
+      status: pluginOk ? "pass" : "fail",
+      detail: pluginOk
+        ? ".kilo/plugins/oneconnect.js present for auto-checkpoints (tool.execute.after, session.idle)"
+        : ".kilo/plugins/oneconnect.js is missing",
+      ...(pluginOk ? {} : { fix: 'Run "oneconnect init --tools kilo".' }),
+    });
+
+    const configRel = resolveKiloConfigPath(projectDir);
+    const configAbs = path.join(projectDir, configRel);
+    if (fs.existsSync(configAbs)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(configAbs, "utf8")) as Record<
+          string,
+          unknown
+        >;
+        const hasInstr =
+          Array.isArray(parsed.instructions) &&
+          parsed.instructions.includes(KILO_RULE_PATH);
+        checks.push({
+          name: "kilo:instructions",
+          status: hasInstr ? "pass" : "warn",
+          detail: hasInstr
+            ? `${configRel} registers ${KILO_RULE_PATH} in instructions`
+            : `${configRel} does not list ${KILO_RULE_PATH} in instructions`,
+          ...(hasInstr ? {} : { fix: 'Run "oneconnect init --tools kilo".' }),
+        });
+      } catch {
+        checks.push({
+          name: "kilo:instructions",
+          status: "warn",
+          detail: `${configRel} is not strict JSON (comments/JSONC); verify instructions includes ${KILO_RULE_PATH}`,
+        });
+      }
+    }
+
     if (hasLegacyKilocode(projectDir)) {
       const legacyRule = path.join(
         projectDir,
@@ -165,7 +258,13 @@ export const kiloAdapter: Adapter = {
 
     return checks;
   },
+  setupNotice(_ctx: AdapterContext, options: { mcp: boolean }): SetupNotice {
+    return {
+      status: "ready",
+      message: `Good to go — no extra setup required${options.mcp ? " (MCP configured)" : ""}. Reload/restart Kilo Code if already open so the auto-checkpoint plugin loads.`,
+    };
+  },
   status: "full",
   notes:
-    "Targets .kilo/ (rules, commands, skills) with --agent kilo baked in; updates legacy .kilocode/ only when detected. No hooks support in Kilo Code.",
+    "Targets .kilo/ (rules, commands, skills, plugins/oneconnect.js) with --agent kilo baked in and registers instructions in kilo.jsonc; updates legacy .kilocode/ only when detected.",
 };

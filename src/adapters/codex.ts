@@ -9,6 +9,7 @@ import type {
   AdapterContext,
   DoctorCheck,
   FileWrite,
+  SetupNotice,
 } from "./types.js";
 
 const HOOK_CMD_PREFIX = `${CLI_BIN} hook codex`;
@@ -279,6 +280,12 @@ export const codexAdapter: Adapter = {
     });
 
     return checks;
+  },
+  setupNotice(_ctx: AdapterContext, options: { mcp: boolean }): SetupNotice {
+    return {
+      status: "action_required",
+      message: `Mark this project folder as trusted in Codex so .codex/hooks.json${options.mcp ? " and .codex/config.toml" : ""} load.`,
+    };
   },
   status: "full",
   notes:

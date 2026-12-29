@@ -49,20 +49,30 @@ describe("Kilo Code adapter", () => {
       "resume-handoff",
       "SKILL.md",
     );
+    const pluginPath = path.join(dir, ".kilo", "plugins", "oneconnect.js");
     const rule1 = fs.readFileSync(rulePath, "utf8");
+    const plugin1 = fs.readFileSync(pluginPath, "utf8");
     expect(rule1).toContain("--agent kilo");
     expect(fs.readFileSync(cmdPath, "utf8")).toContain("--agent kilo");
     expect(fs.readFileSync(skillPath, "utf8")).toContain("--agent kilo");
+    expect(plugin1).toContain("tool.execute.after");
+    expect(plugin1).toContain("session.idle");
+    expect(
+      JSON.parse(fs.readFileSync(path.join(dir, "kilo.jsonc"), "utf8")),
+    ).toEqual({ instructions: [".kilo/rules/oneconnect.md"] });
 
     // Idempotent
     await runInit({ project: dir, yes: true }, makeSilentIo().io);
     expect(fs.readFileSync(rulePath, "utf8")).toBe(rule1);
+    expect(fs.readFileSync(pluginPath, "utf8")).toBe(plugin1);
 
     const doc = makeSilentIo();
     expect(runDoctor({ project: dir }, doc.io)).toBe(0);
     expect(doc.out.join("\n")).toContain("[PASS] kilo:rule");
     expect(doc.out.join("\n")).toContain("[PASS] kilo:command");
     expect(doc.out.join("\n")).toContain("[PASS] kilo:skill");
+    expect(doc.out.join("\n")).toContain("[PASS] kilo:plugin");
+    expect(doc.out.join("\n")).toContain("[PASS] kilo:instructions");
 
     await runUninstall(
       { project: dir, yes: true, deleteData: true },

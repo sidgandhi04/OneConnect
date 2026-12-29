@@ -11,6 +11,7 @@ import type {
   AdapterContext,
   DoctorCheck,
   FileWrite,
+  SetupNotice,
 } from "./types.js";
 
 const HOOK_CMD_PREFIX = `${CLI_BIN} hook cursor`;
@@ -233,6 +234,12 @@ export const cursorAdapter: Adapter = {
     }
 
     return checks;
+  },
+  setupNotice(_ctx: AdapterContext, options: { mcp: boolean }): SetupNotice {
+    return {
+      status: "ready",
+      message: `Good to go — rule, command & hooks configured${options.mcp ? " (MCP configured)" : ""}, no extra setup required. Reload Cursor if already open.`,
+    };
   },
   status: "full",
   notes:

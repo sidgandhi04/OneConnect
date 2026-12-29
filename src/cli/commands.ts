@@ -90,6 +90,34 @@ function splitCommaList(value?: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Splits --files on commas, and also handles agents that pass space-separated
+ * file paths inside quotes (e.g. "src/a.js src/b.js") without breaking real
+ * filenames containing spaces (e.g. "docs/my notes.md").
+ */
+function parseFilesArg(value: string | undefined, projectDir: string): string[] {
+  const chunks = splitCommaList(value);
+  const result: string[] = [];
+  for (const chunk of chunks) {
+    if (/\s/.test(chunk) && !fs.existsSync(path.resolve(projectDir, chunk))) {
+      const tokens = chunk.split(/\s+/).filter(Boolean);
+      const allLookLikePaths =
+        tokens.length > 1 &&
+        tokens.every(
+          (tok) =>
+            /\.[a-z0-9]{1,10}$/i.test(tok) ||
+            fs.existsSync(path.resolve(projectDir, tok)),
+        );
+      if (allLookLikePaths) {
+        result.push(...tokens);
+        continue;
+      }
+    }
+    result.push(chunk);
+  }
+  return result;
+}
+
 function detectJsonFormatting(raw: string): {
   indent: string;
   trailing: string;
@@ -332,6 +360,20 @@ export async function runInit(
   writeManifest(projectDir, manifest);
 
   const uniqueWritten = Array.from(new Set(writtenFiles));
+  const setupNotices = adapters.map((a) => {
+    const notice = a.setupNotice
+      ? a.setupNotice({ projectDir, config }, { mcp: useMcp })
+      : {
+          status: "ready" as const,
+          message: "Good to go — no extra setup required.",
+        };
+    return {
+      adapter: a.id,
+      displayName: a.displayName,
+      status: notice.status,
+      message: notice.message,
+    };
+  });
 
   if (options.json) {
     io.stdout(
@@ -344,6 +386,7 @@ export async function runInit(
           mcp: useMcp,
           writtenFiles: uniqueWritten,
           gitignore: shouldGitignore,
+          setupNotices,
         },
         null,
         2,
@@ -356,6 +399,12 @@ export async function runInit(
     io.stdout(
       `.oneconnect/ is ${shouldGitignore ? "gitignored (private)" : "tracked by git (shared; local.json remains gitignored)"}`,
     );
+    io.stdout("");
+    io.stdout("Setup status:");
+    for (const notice of setupNotices) {
+      const tag = notice.status === "ready" ? "[READY]" : "[ACTION]";
+      io.stdout(`  ${tag} ${notice.adapter}: ${notice.message}`);
+    }
     io.stdout("");
     io.stdout("In any agent, type: resume handoff");
   }
@@ -393,7 +442,7 @@ export function runCheckpoint(
     throw new OneConnectError("MISSING_TEXT", "Missing --text.");
   }
 
-  const files = splitCommaList(options.files);
+  const files = parseFilesArg(options.files, projectDir);
   const result = appendCheckpoint({
     projectDir,
     agent: identity.agent,
@@ -1115,19 +1164,37 @@ export async function runUninstall(
     : readConfig(projectDir);
 
   const seenPaths = new Set<string>();
-  const allFileWrites: FileWrite[] = [];
+  const allFileWritesMap = new Map<string, FileWrite>();
   for (const adapter of ALL_ADAPTERS) {
     const writes = [
       ...adapter.files({ projectDir, config }),
       ...(adapter.mcp ? adapter.mcp({ projectDir, config }) : []),
     ];
     for (const fw of writes) {
-      if (!seenPaths.has(fw.path)) {
+      const prev = allFileWritesMap.get(fw.path);
+      if (!prev) {
         seenPaths.add(fw.path);
-        allFileWrites.push(fw);
+        allFileWritesMap.set(fw.path, fw);
+      } else if (
+        prev.mode === "json-merge" &&
+        fw.mode === "json-merge" &&
+        prev.unmergeJson &&
+        fw.unmergeJson
+      ) {
+        const firstUnmerge = prev.unmergeJson;
+        const secondUnmerge = fw.unmergeJson;
+        allFileWritesMap.set(fw.path, {
+          ...prev,
+          unmergeJson: (existing) => {
+            const step1 = firstUnmerge(existing);
+            if (step1 === null) return null;
+            return secondUnmerge(step1);
+          },
+        });
       }
     }
   }
+  const allFileWrites = Array.from(allFileWritesMap.values());
 
   for (const fw of allFileWrites) {
     const absPath = path.join(projectDir, fw.path);

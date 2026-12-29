@@ -10,6 +10,7 @@ import type {
   AdapterContext,
   DoctorCheck,
   FileWrite,
+  SetupNotice,
 } from "./types.js";
 
 const HOOK_CMD_PREFIX = `${CLI_BIN} hook claude-code`;
@@ -351,6 +352,12 @@ export const claudeCodeAdapter: Adapter = {
     }
 
     return checks;
+  },
+  setupNotice(_ctx: AdapterContext, options: { mcp: boolean }): SetupNotice {
+    return {
+      status: "ready",
+      message: `Good to go — hooks & skill configured${options.mcp ? " (MCP configured)" : ""}, no extra setup required. Restart Claude Code if already open.`,
+    };
   },
   status: "full",
   notes:

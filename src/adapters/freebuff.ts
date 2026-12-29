@@ -8,6 +8,7 @@ import type {
   AdapterContext,
   DoctorCheck,
   FileWrite,
+  SetupNotice,
 } from "./types.js";
 
 function hasFreebuffCustomAgents(projectDir: string): boolean {
@@ -106,7 +107,16 @@ export const freebuffAdapter: Adapter = {
 
     return checks;
   },
+  setupNotice(_ctx: AdapterContext, options: { mcp: boolean }): SetupNotice {
+    const mcpNote = options.mcp
+      ? " Approve the local .agents/mcp.json trust prompt on first run."
+      : "";
+    return {
+      status: "action_required",
+      message: `In Freebuff Desktop, approve hooks in Settings > Hooks to enable auto-checkpoints (project hook file format is unverified).${mcpNote}`,
+    };
+  },
   status: "partial",
   notes:
-    "Relies on AGENTS.md and .agents/skills/resume-handoff/SKILL.md (/skill:resume-handoff). Hook support is unverified in official freebuff.com docs; awaiting live smoke test.",
+    "Relies on AGENTS.md and .agents/skills/resume-handoff/SKILL.md (/skill:resume-handoff). Freebuff Desktop requires approving hooks in Settings > Hooks; project hook file format is unverified.",
 };

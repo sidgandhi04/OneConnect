@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { makeMcpLocalKeyFileWrite } from "./mcp-helpers.js";
+import { buildToolPlugin } from "./templates/js-plugin.js";
 import {
   OPENCODE_COMMAND_RESUME_HANDOFF,
   OPENCODE_SKILL_RESUME_HANDOFF,
@@ -10,7 +11,10 @@ import type {
   AdapterContext,
   DoctorCheck,
   FileWrite,
+  SetupNotice,
 } from "./types.js";
+
+const OPENCODE_PLUGIN_PATH = ".opencode/plugins/oneconnect.js";
 
 export const opencodeAdapter: Adapter = {
   id: "opencode",
@@ -32,6 +36,11 @@ export const opencodeAdapter: Adapter = {
       {
         path: ".opencode/skills/resume-handoff/SKILL.md",
         content: OPENCODE_SKILL_RESUME_HANDOFF,
+        mode: "replace",
+      },
+      {
+        path: OPENCODE_PLUGIN_PATH,
+        content: buildToolPlugin("opencode"),
         mode: "replace",
       },
     ];
@@ -83,6 +92,19 @@ export const opencodeAdapter: Adapter = {
       ...(skillOk ? {} : { fix: 'Run "oneconnect init --tools opencode".' }),
     });
 
+    const pluginPath = path.join(projectDir, OPENCODE_PLUGIN_PATH);
+    const pluginOk =
+      fs.existsSync(pluginPath) &&
+      fs.readFileSync(pluginPath, "utf8").includes('"opencode"');
+    checks.push({
+      name: "opencode:plugin",
+      status: pluginOk ? "pass" : "fail",
+      detail: pluginOk
+        ? ".opencode/plugins/oneconnect.js present for auto-checkpoints (tool.execute.after, session.idle)"
+        : ".opencode/plugins/oneconnect.js is missing",
+      ...(pluginOk ? {} : { fix: 'Run "oneconnect init --tools opencode".' }),
+    });
+
     const jsonConfigPath = path.join(projectDir, "opencode.json");
     if (fs.existsSync(jsonConfigPath)) {
       try {
@@ -104,7 +126,13 @@ export const opencodeAdapter: Adapter = {
 
     return checks;
   },
+  setupNotice(_ctx: AdapterContext, options: { mcp: boolean }): SetupNotice {
+    return {
+      status: "ready",
+      message: `Good to go — no extra setup required${options.mcp ? " (MCP configured)" : ""}. Restart OpenCode if already open so the auto-checkpoint plugin loads.`,
+    };
+  },
   status: "full",
   notes:
-    "Relies on AGENTS.md for standing instructions and installs .opencode/commands/resume-handoff.md and .opencode/skills/resume-handoff/SKILL.md with --agent opencode.",
+    "Relies on AGENTS.md for standing instructions and installs .opencode/commands/resume-handoff.md, .opencode/skills/resume-handoff/SKILL.md, and .opencode/plugins/oneconnect.js (auto-checkpoint plugin) with --agent opencode.",
 };

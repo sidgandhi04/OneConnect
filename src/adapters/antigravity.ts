@@ -11,6 +11,7 @@ import type {
   AdapterContext,
   DoctorCheck,
   FileWrite,
+  SetupNotice,
 } from "./types.js";
 
 const ANTIGRAVITY_EDIT_MATCHER =
@@ -215,6 +216,12 @@ export const antigravityAdapter: Adapter = {
     }
 
     return checks;
+  },
+  setupNotice(_ctx: AdapterContext, options: { mcp: boolean }): SetupNotice {
+    return {
+      status: "ready",
+      message: `Good to go — rule, skill & hooks configured${options.mcp ? " (MCP configured)" : ""}, no extra setup required. Reload the IDE if already open.`,
+    };
   },
   status: "full",
   notes:

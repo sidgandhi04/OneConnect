@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { AGENTS_MD_SNIPPET } from "./templates/agents-md.js";
-import type { Adapter, AdapterContext, FileWrite } from "./types.js";
+import type { Adapter, AdapterContext, FileWrite, SetupNotice } from "./types.js";
 
 export const agentsMdAdapter: Adapter = {
   id: "agents-md",
@@ -18,6 +18,12 @@ export const agentsMdAdapter: Adapter = {
         markerStyle: "html",
       },
     ];
+  },
+  setupNotice(): SetupNotice {
+    return {
+      status: "ready",
+      message: "Good to go — no extra setup required (works with any tool that reads AGENTS.md).",
+    };
   },
   status: "full",
   notes:
