@@ -1,27 +1,40 @@
 import { CLI_BIN } from "../../meta.js";
 
 export function buildInstructionSnippet(bakedAgentId?: string): string {
-  const idPlaceholder = bakedAgentId ?? "<your-id>";
-  const identifyLine = bakedAgentId
-    ? `- **Your agent id:** Always pass \`--agent ${bakedAgentId}\` on every \`${CLI_BIN}\` call (use a local/global \`${CLI_BIN}\` install; if not on PATH, run your pinned local/npx binary).`
-    : `- **Identify yourself:** Pass \`--agent <your-id>\` on every \`${CLI_BIN}\` call (\`antigravity\`, \`opencode\`, \`claude-code\`, \`codex\`, \`cursor\`, \`kilo\`, \`freebuff\`, \`gemini-cli\`, \`windsurf\`, \`cline\`, \`copilot\`). If unsure, run \`${CLI_BIN} whoami\`. Use a global or local \`${CLI_BIN}\` install so checkpoint calls stay fast.`;
+  const id = bakedAgentId ?? "<id>";
+  const idRule = bakedAgentId
+    ? `Pass \`--agent ${bakedAgentId}\` on every \`${CLI_BIN}\` call.`
+    : `Pass \`--agent <id>\` on every \`${CLI_BIN}\` call (\`antigravity\`, \`opencode\`, \`claude-code\`, \`codex\`, \`cursor\`, \`kilo\`, \`freebuff\`, \`gemini-cli\`, \`windsurf\`, \`cline\`, \`copilot\`; run \`${CLI_BIN} whoami\` if unsure).`;
 
   return `## OneConnect (Shared Task Memory)
-
-OneConnect stores per-project, agent-scoped task checkpoints in \`.oneconnect/\` so another coding agent can resume your work if you hit a usage limit.
-
-${identifyLine}
+Stores per-project, agent-scoped checkpoints in \`.oneconnect/\`. ${idRule}
 - **On \`resume handoff\`:**
-  1. If the user did **not** specify a scope, run \`${CLI_BIN} resume --list --agent ${idPlaceholder}\`. If no agents have recorded memory yet, tell the user and continue normally.
-  2. Otherwise, show the list to the user, ask which agents/group/\`all\`/\`none\` to load, and **wait for their answer**.
-  3. If the user **did** specify a scope, map it directly: \`from <a,b>\` -> \`--from <a,b>\`, \`all\` -> \`--all\`, \`none\` -> \`--none\`, \`<group>\` -> \`--group <name>\`.
-  4. Run \`${CLI_BIN} resume --agent ${idPlaceholder} <scope-flag>\` and continue from the briefing.
-  5. **Never** load another agent's memory unless the user explicitly chose it.
-- **Intent-before-edit:** Before editing files, log an intent:
-  \`${CLI_BIN} checkpoint --agent ${idPlaceholder} --type intent --text "<what you are about to change>" --files <path1,path2>\`
-  After the edit succeeds, close it with the returned id:
-  \`${CLI_BIN} checkpoint --agent ${idPlaceholder} --type done --ref <id> --text "<outcome>"\`
-- **Checkpoint frequently & close sessions cleanly:** Log \`goal\`, \`decision\`, \`note\`, and \`next\` as you work. At the end of a session, if possible, close any open intents and write one \`handoff\` checkpoint.`;
+  - No scope given: run \`${CLI_BIN} resume --list --agent ${id}\`. If empty, say so and continue. Else show the list, ask which agents/group/\`all\`/\`none\` to load, and **wait**.
+  - Scope given: map \`from <a,b>\`→\`--from <a,b>\`, \`all\`→\`--all\`, \`none\`→\`--none\`, \`<group>\`→\`--group <name>\`. Run \`${CLI_BIN} resume --agent ${id} <flag>\`.
+  - **Never** load another agent's memory unless the user explicitly chose it.
+- **Checkpoints (keep low overhead):**
+  - Before a task/batch of edits, log one \`intent\`: \`${CLI_BIN} checkpoint --agent ${id} --type intent --text "<summary>" --files a,b\`
+  - Hooks/plugins auto-log per-file edits on supported tools — do **not** run a separate \`checkpoint\` turn per file edit. Batch calls in parallel when possible.
+  - At session end, close open intents (\`--type done --ref <id>\`) and write one brief \`handoff\` (plus \`decision\`/\`note\` only when non-obvious).`;
+}
+
+/**
+ * Lightweight per-tool rule pointer when AGENTS.md holds the full protocol,
+ * avoiding ~350 tokens/turn of duplicated standing instructions.
+ */
+export function buildRulePointer(
+  agentId: string,
+  options: { hasAutoHooks?: boolean } = {},
+): string {
+  const hookLine = options.hasAutoHooks
+    ? `File edits and stops are auto-logged by hooks/plugins — skip per-file \`checkpoint\` calls; log one task-level \`intent\` before editing and close with \`done --ref <id>\` + one brief \`handoff\`.`
+    : `Log one task-level \`intent\` before editing and close with \`done --ref <id>\` + one brief \`handoff\`.`;
+
+  return `## OneConnect
+Your agent id is \`${agentId}\`. Always pass \`--agent ${agentId}\` on every \`${CLI_BIN}\` call.
+Follow \`AGENTS.md\` for \`resume handoff\` (never load another agent's memory unless chosen).
+${hookLine}
+`;
 }
 
 export const AGENTS_MD_SNIPPET = buildInstructionSnippet();

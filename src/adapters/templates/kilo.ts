@@ -1,7 +1,9 @@
 import { CLI_BIN } from "../../meta.js";
-import { buildInstructionSnippet } from "./agents-md.js";
+import { buildRulePointer } from "./agents-md.js";
 
-export const KILO_RULE_ONECONNECT = `${buildInstructionSnippet("kilo")}\n`;
+export const KILO_RULE_ONECONNECT = buildRulePointer("kilo", {
+  hasAutoHooks: true,
+});
 
 export const KILO_COMMAND_RESUME_HANDOFF = `---
 description: Load scoped OneConnect task memory from another agent

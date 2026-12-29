@@ -1,3 +1,5 @@
-import { buildInstructionSnippet } from "./agents-md.js";
+import { buildRulePointer } from "./agents-md.js";
 
-export const ANTIGRAVITY_RULE_ONECONNECT = `${buildInstructionSnippet("antigravity")}\n`;
+export const ANTIGRAVITY_RULE_ONECONNECT = buildRulePointer("antigravity", {
+  hasAutoHooks: true,
+});

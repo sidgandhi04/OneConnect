@@ -1,13 +1,12 @@
 import { CLI_BIN } from "../../meta.js";
-import { buildInstructionSnippet } from "./agents-md.js";
+import { buildRulePointer } from "./agents-md.js";
 
 export const CURSOR_RULE_ONECONNECT = `---
 description: "OneConnect shared task memory and agent-scoped handoff protocol"
 alwaysApply: true
 ---
 
-${buildInstructionSnippet("cursor")}
-`;
+${buildRulePointer("cursor", { hasAutoHooks: true })}`;
 
 export const CURSOR_COMMAND_RESUME_HANDOFF = `# Resume OneConnect Handoff (Cursor)
 

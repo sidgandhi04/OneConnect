@@ -38,7 +38,7 @@ OneConnect stores lightweight, append-only checkpoints inside `.oneconnect/` per
 
 ## Tool Support
 
-Last verified against official documentation: **2026-12-05** (see [docs/research.md](docs/research.md) for sources, unverified markers, and verification ledger).
+Last verified against official documentation: **2026-12-29** (see [docs/research.md](docs/research.md) for sources, unverified markers, and verification ledger).
 
 Status reflects the **core flow** (trigger phrase `resume handoff`, checkpoints, and reliable agent identity resolution):
 
@@ -46,12 +46,12 @@ Status reflects the **core flow** (trigger phrase `resume handoff`, checkpoints,
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **AGENTS.md (Universal)** | `AGENTS.md` | — | — | — | **full** |
 | **Claude Code** | `CLAUDE.md` / `.claude/CLAUDE.md` / `CLAUDE.local.md` (if present; else `AGENTS.md`) | `.claude/skills/resume-handoff/SKILL.md` | `.claude/settings.json` (`PostToolUse`, `Stop`, `SessionEnd`) | `.mcp.json` | **full** |
-| **OpenCode** | `AGENTS.md` | `.opencode/commands/resume-handoff.md`, `.opencode/skills/resume-handoff/SKILL.md` | Optional (via plugin) | `opencode.json` / `.opencode/opencode.json` | **full** |
+| **OpenCode** | `AGENTS.md` | `.opencode/commands/resume-handoff.md`, `.opencode/skills/resume-handoff/SKILL.md` | `.opencode/plugins/oneconnect.js` (`tool.execute.after`, `session.idle`) | `opencode.json` / `.opencode/opencode.json` | **full** |
 | **OpenAI Codex CLI** | `AGENTS.override.md` (if non-empty; else `AGENTS.md`) | `.agents/skills/resume-handoff/SKILL.md` | `.codex/hooks.json` (`PostToolUse`, `Stop`, `SessionEnd`; requires project trust) | `.codex/config.toml` | **full** |
-| **Kilo Code** | `.kilo/rules/oneconnect.md` + `AGENTS.md` (`.kilocode/` if detected) | `.kilo/commands/resume-handoff.md`, `.kilo/skills/resume-handoff/SKILL.md` | None | `.kilo/kilo.jsonc` / `kilo.jsonc` | **full** |
+| **Kilo Code** | `.kilo/rules/oneconnect.md` + `AGENTS.md` (registered in `kilo.jsonc`; `.kilocode/` if detected) | `.kilo/commands/resume-handoff.md`, `.kilo/skills/resume-handoff/SKILL.md` | `.kilo/plugins/oneconnect.js` (`tool.execute.after`, `session.idle`) | `.kilo/kilo.jsonc` / `kilo.jsonc` | **full** |
 | **Cursor** | `.cursor/rules/oneconnect.mdc` + `AGENTS.md` | `.cursor/commands/resume-handoff.md` | `.cursor/hooks.json` (`afterFileEdit`, `stop`) | `.cursor/mcp.json` | **full** |
 | **Antigravity** | `.agents/rules/oneconnect.md` + `AGENTS.md` (+ `GEMINI.md` if present) | `.agents/skills/resume-handoff/SKILL.md` | `.agents/hooks.json` (`PostToolUse`, `Stop`) | `.agents/mcp_config.json` | **full** |
-| **Freebuff** | `AGENTS.md` | `.agents/skills/resume-handoff/SKILL.md` (`/skill:resume-handoff`) | Unverified (not documented on `freebuff.com`) | `.agents/mcp.json` | **partial** |
+| **Freebuff** | `AGENTS.md` | `.agents/skills/resume-handoff/SKILL.md` (`/skill:resume-handoff`) | Desktop *Settings > Hooks* (approval required; project file format unverified) | `.agents/mcp.json` | **partial** |
 | **Gemini CLI / Windsurf / Cline / Copilot** | Generic `AGENTS.md` | — | — | — | **manual** |
 
 ---
@@ -120,6 +120,7 @@ All commands support `--json` and `--project <path>`.
 - **Cannot see limits coming:** No major coding agent warns the model inside its prompt before a usage cap hits. Frequent small checkpoints plus lifecycle hooks (for Claude Code, Codex, Cursor, and Antigravity) keep loss minimal.
 - **Rule-following is voluntary:** Agents can skip `AGENTS.md` instructions. Where supported, hooks record `PostToolUse` / `afterFileEdit` and `Stop` checkpoints automatically.
 - **Secret redaction:** Common API keys, bearer tokens, private keys, database credential URLs, and `.env` secrets are redacted before writing to `log.jsonl`, and `.oneconnect/` is gitignored by default. Still, review logs carefully before choosing `--no-gitignore` in a shared repository.
+- **Token & quota footprint:** Leave off `--mcp` (CLI-only is the default) if you want the lowest context footprint — MCP tool schemas add roughly **~450–750 extra tokens per session**. Hooks/plugins record per-file edits and turn stops out-of-band with **0 LLM tokens**.
 
 ---
 
