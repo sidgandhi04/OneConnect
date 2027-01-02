@@ -22,7 +22,7 @@
       href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=3" />
   </head>
   <body>
     <!-- Top Navigation -->
@@ -237,72 +237,6 @@
                   <span class="tape-stat-lbl">local files</span>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Interactive Live Session Playback (replaces raster GIF) -->
-      <section class="section demo-section" id="playback">
-        <div class="container">
-          <div class="section-head center">
-            <span class="section-kicker">INTERACTIVE WALKTHROUGH</span>
-            <h2>Zero to clean handoff in four beats</h2>
-            <p>
-              Step through a real handoff in <code>examples/demo-project</code> &mdash; init, an
-              abrupt mid-edit cutoff, a scoped recovery, and an isolated clean start.
-            </p>
-          </div>
-
-          <div class="playback-shell frame-ticks reveal">
-            <div class="terminal-bar">
-              <div class="terminal-dots" aria-hidden="true">
-                <span></span><span></span><span></span>
-              </div>
-              <div class="playback-scenes" role="tablist" aria-label="Walkthrough steps">
-                <button class="scene-tab active" type="button" role="tab" aria-selected="true" data-scene="0">
-                  <span class="scene-idx">01</span> init
-                </button>
-                <button class="scene-tab" type="button" role="tab" aria-selected="false" data-scene="1">
-                  <span class="scene-idx">02</span> cutoff
-                </button>
-                <button class="scene-tab" type="button" role="tab" aria-selected="false" data-scene="2">
-                  <span class="scene-idx">03</span> resume
-                </button>
-                <button class="scene-tab" type="button" role="tab" aria-selected="false" data-scene="3">
-                  <span class="scene-idx">04</span> --none
-                </button>
-              </div>
-              <div class="playback-controls">
-                <button class="pb-btn" type="button" id="pb-toggle" aria-label="Pause walkthrough">
-                  <svg class="icon-pause" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-                    <rect x="6" y="4" width="4" height="16" rx="1" />
-                    <rect x="14" y="4" width="4" height="16" rx="1" />
-                  </svg>
-                  <svg class="icon-play" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-                    <polygon points="6 4 20 12 6 20 6 4" />
-                  </svg>
-                  <span id="pb-toggle-label">Pause</span>
-                </button>
-                <button class="pb-btn pb-btn-icon" type="button" id="pb-replay" aria-label="Replay walkthrough" title="Replay">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="1 4 1 10 7 10" />
-                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="playback-progress" aria-hidden="true">
-              <div class="playback-progress-fill" id="pb-progress-fill"></div>
-            </div>
-
-            <div class="playback-body">
-              <div class="playback-meta">
-                <span class="pb-agent-pill" id="pb-agent-pill">terminal &middot; ~/demo-project</span>
-                <span class="pb-caption" id="pb-caption">One command detects your tools and prints exact setup status.</span>
-              </div>
-              <pre class="playback-pre" id="pb-output" aria-live="polite"></pre>
             </div>
           </div>
         </div>
@@ -684,6 +618,6 @@
       </div>
     </footer>
 
-    <script src="app.js" defer></script>
+    <script src="app.js?v=3" defer></script>
   </body>
 </html>
