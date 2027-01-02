@@ -2,7 +2,7 @@
 
 This directory contains everything for the OneConnect landing page.
 
-- `frontend/` — Static HTML, CSS, vanilla JS, and assets (`assets/demo.gif`). No build step, no backend required.
+- `frontend/` — Static HTML, CSS, and vanilla JS (including an interactive vector terminal walkthrough and scoping simulator). No build step, no backend required.
 
 ## Local Preview
 

@@ -389,8 +389,204 @@ filterPills.forEach((pill) => {
 
 renderTools("all");
 
-// Scroll reveal (respects reduced motion)
+// Interactive Terminal Playback (replaces raster demo.gif)
+const PLAYBACK_SCENES = [
+  {
+    pill: "terminal · ~/demo-project",
+    caption: "One command detects your tools and prints honest setup status.",
+    lines: [
+      { cls: "cmd", prompt: "$ ", text: "oneconnect init --tools all" },
+      { cls: "hl-dim", text: "Initialized OneConnect in ~/demo-project" },
+      { cls: "hl-dim", text: "Adapters: agents-md, claude-code, opencode, codex, kilo, cursor, antigravity, freebuff" },
+      { cls: "hl-dim", text: ".oneconnect/ is gitignored (private)" },
+      { cls: "", text: "" },
+      { cls: "hl-head", text: "Setup status:" },
+      { cls: "hl-ok", text: "  [READY]  opencode     Good to go — auto-checkpoint plugin installed" },
+      { cls: "hl-ok", text: "  [READY]  kilo         Good to go — auto-checkpoint plugin + instructions" },
+      { cls: "hl-ok", text: "  [READY]  claude-code  Good to go — hooks & skill configured" },
+      { cls: "hl-warn", text: "  [ACTION] codex        Mark this project trusted in Codex once" },
+      { cls: "hl-warn", text: "  [ACTION] freebuff     Approve hooks in Settings > Hooks" },
+    ],
+  },
+  {
+    pill: "agent A · antigravity",
+    caption: "Antigravity logs one task intent, edits auth code, and hits its limit suddenly.",
+    lines: [
+      { cls: "cmd", prompt: "$ ", text: "oneconnect checkpoint --agent antigravity --type intent --text \"Refactor auth middleware\" --files src/auth.ts" },
+      { cls: "hl-ok", text: "Checkpoint 01MB06ZN72MCA recorded for antigravity (intent)" },
+      { cls: "", text: "" },
+      { cls: "hl-dim", text: "# antigravity edits src/auth.ts..." },
+      { cls: "hl-dim", text: "# PostToolUse hook auto-logs edit (0 LLM tokens)" },
+      { cls: "", text: "" },
+      { cls: "hl-warn", text: "✕ Usage limit reached — session terminated mid-edit." },
+      { cls: "hl-warn", text: "  No summary or handoff checkpoint could be written." },
+      { cls: "hl-dim", text: "  (Meanwhile, claude-code has separate billing notes in the same repo.)" },
+    ],
+  },
+  {
+    pill: "agent B · opencode",
+    caption: "OpenCode lists memory, waits for your pick, and recovers only antigravity.",
+    lines: [
+      { cls: "cmd", prompt: "> ", text: "resume handoff" },
+      { cls: "hl-dim", text: "$ oneconnect resume --list --agent opencode" },
+      { cls: "hl-warn", text: "  1. antigravity  just now   \"Refactor auth middleware\"  ! interrupted work" },
+      { cls: "hl-dim", text: "  2. claude-code  14 min ago \"Webhook retry tests\"" },
+      { cls: "hl-head", text: "Choose numbers, agent names, a group, \"all\", or \"none\"." },
+      { cls: "", text: "" },
+      { cls: "cmd", prompt: "> ", text: "1" },
+      { cls: "hl-ok", text: "✓ Loaded antigravity only · claude-code stays blocked" },
+      { cls: "hl-warn", text: "  ! Unmatched intent -> src/auth.ts (+24 / -11 uncommitted diff)" },
+      { cls: "hl-dim", text: "  (2 other changed files not attributed to selected agents)" },
+    ],
+  },
+  {
+    pill: "agent C · kilo (unrelated task)",
+    caption: "Working on something else? Pass none for a guaranteed clean slate.",
+    lines: [
+      { cls: "cmd", prompt: "> ", text: "resume handoff none" },
+      { cls: "hl-dim", text: "$ oneconnect resume --agent kilo --none" },
+      { cls: "", text: "" },
+      { cls: "hl-ok", text: "✓ Clean start for kilo." },
+      { cls: "hl-ok", text: "✓ No agent memory loaded." },
+      { cls: "hl-ok", text: "✓ No git diff loaded." },
+      { cls: "", text: "" },
+      { cls: "hl-dim", text: "New edits are auto-recorded under .oneconnect/agents/kilo/log.jsonl" },
+      { cls: "hl-dim", text: "via .kilo/plugins/oneconnect.js — zero reminders, zero extra LLM tokens." },
+    ],
+  },
+];
+
+const sceneTabs = document.querySelectorAll(".scene-tab");
+const pbOutput = document.getElementById("pb-output");
+const pbPill = document.getElementById("pb-agent-pill");
+const pbCaption = document.getElementById("pb-caption");
+const pbToggle = document.getElementById("pb-toggle");
+const pbToggleLabel = document.getElementById("pb-toggle-label");
+const pbReplay = document.getElementById("pb-replay");
+const pbProgressFill = document.getElementById("pb-progress-fill");
+
 const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SCENE_DURATION_MS = 5200;
+
+let activeScene = 0;
+let pbPlaying = !prefersReduced;
+let pbElapsed = 0;
+let pbLineShown = 0;
+let pbTimer = null;
+let pbVisible = false;
+
+function formatSceneLine(line) {
+  if (line.cls === "cmd") {
+    return `<span class="hl-prompt">${escapeHtml(line.prompt || "$ ")}</span><span class="hl-cmd">${escapeHtml(line.text)}</span>`;
+  }
+  if (line.cls) {
+    return `<span class="${line.cls}">${escapeHtml(line.text)}</span>`;
+  }
+  return escapeHtml(line.text);
+}
+
+function drawScene(index, showAllLines = false) {
+  const scene = PLAYBACK_SCENES[index];
+  if (!scene || !pbOutput) return;
+
+  activeScene = index;
+  pbPill.textContent = scene.pill;
+  pbCaption.textContent = scene.caption;
+
+  sceneTabs.forEach((tab, idx) => {
+    const isActive = idx === index;
+    tab.classList.toggle("active", isActive);
+    tab.setAttribute("aria-selected", String(isActive));
+  });
+
+  const count = showAllLines ? scene.lines.length : Math.min(scene.lines.length, pbLineShown);
+  const rendered = scene.lines.slice(0, count).map(formatSceneLine).join("\n");
+  const cursor = pbPlaying && count < scene.lines.length ? '<span class="pb-cursor" aria-hidden="true"></span>' : "";
+  pbOutput.innerHTML = rendered + cursor;
+}
+
+function startScene(index, immediate = false) {
+  pbElapsed = 0;
+  const scene = PLAYBACK_SCENES[index];
+  pbLineShown = immediate ? scene.lines.length : 1;
+  pbProgressFill.style.width = immediate ? "100%" : "0%";
+  drawScene(index, immediate);
+}
+
+function setPlaying(next) {
+  pbPlaying = next;
+  if (pbToggle) {
+    pbToggle.classList.toggle("paused", !pbPlaying);
+    pbToggle.setAttribute("aria-label", pbPlaying ? "Pause walkthrough" : "Play walkthrough");
+    pbToggleLabel.textContent = pbPlaying ? "Pause" : "Play";
+  }
+  drawScene(activeScene, !pbPlaying && pbLineShown >= PLAYBACK_SCENES[activeScene].lines.length);
+}
+
+function tickPlayback() {
+  if (!pbPlaying || !pbVisible) return;
+  pbElapsed += 100;
+  const scene = PLAYBACK_SCENES[activeScene];
+  const progress = Math.min(100, (pbElapsed / SCENE_DURATION_MS) * 100);
+  pbProgressFill.style.width = `${progress}%`;
+
+  const stepInterval = Math.max(220, Math.floor((SCENE_DURATION_MS * 0.58) / scene.lines.length));
+  const expectedLines = Math.min(scene.lines.length, Math.floor(pbElapsed / stepInterval) + 1);
+  if (expectedLines !== pbLineShown) {
+    pbLineShown = expectedLines;
+    drawScene(activeScene, false);
+  }
+
+  if (pbElapsed >= SCENE_DURATION_MS) {
+    const nextScene = (activeScene + 1) % PLAYBACK_SCENES.length;
+    startScene(nextScene, false);
+  }
+}
+
+sceneTabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const idx = Number(tab.dataset.scene);
+    startScene(idx, !pbPlaying);
+  });
+});
+
+if (pbToggle) {
+  pbToggle.addEventListener("click", () => setPlaying(!pbPlaying));
+}
+
+if (pbReplay) {
+  pbReplay.addEventListener("click", () => {
+    setPlaying(true);
+    startScene(0, false);
+  });
+}
+
+if (prefersReduced) {
+  setPlaying(false);
+  startScene(0, true);
+} else {
+  startScene(0, true);
+  pbTimer = setInterval(tickPlayback, 100);
+  const playbackSection = document.getElementById("playback");
+  if (playbackSection && "IntersectionObserver" in window) {
+    const pbObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          pbVisible = entry.isIntersecting;
+          if (pbVisible && pbElapsed === 0 && pbPlaying) {
+            startScene(activeScene, false);
+          }
+        });
+      },
+      { threshold: 0.2 },
+    );
+    pbObserver.observe(playbackSection);
+  } else {
+    pbVisible = true;
+  }
+}
+
+// Scroll reveal (respects reduced motion)
 const revealEls = document.querySelectorAll(".reveal");
 
 if (prefersReduced || !("IntersectionObserver" in window)) {
